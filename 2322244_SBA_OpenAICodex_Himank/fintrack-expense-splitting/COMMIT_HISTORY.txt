@@ -1,0 +1,123 @@
+commit cd39adde03ef97575eeae585249f5fc725e00e71
+Author: FinTrack Developer <dev@fintrack.local>
+Date:   Wed Aug 12 12:18:46 2026 +0000
+
+    test(expense): add balance/split test coverage and delivery docs
+    
+    Test cases (JUnit 5 + Mockito + AssertJ), 7 total across the two
+    service test classes, covering all 6 required scenarios:
+    - Equal split among 3 participants (asserts deterministic rounding)
+    - Custom split with amounts matching the total
+    - Custom split that doesn't sum correctly (validation failure)
+    - Net balance across two shared expenses between the same two users
+    - Single-participant expense (validation failure)
+    - Unauthorized access attempts on TransactionService (get + update)
+    
+    Adds TOOL_STRATEGY.md (Codex usage log, scenario responses, three
+    documented limitations with how each was detected and fixed) and
+    PR_DESCRIPTION.md (summary, AI tool disclosure, testing gaps, one
+    flagged risk/trade-off, self-review checklist, 3 peer review comments).
+
+ PR_DESCRIPTION.md                                  | 108 +++++++++++++++++++++
+ TOOL_STRATEGY.md                                   |  71 ++++++++++++++
+ .../expense/BalanceCalculationServiceTest.java     |  97 ++++++++++++++++++
+ 3 files changed, 276 insertions(+)
+
+commit f02d98fe5f7b678ef98d074049c85fa4968b460e
+Author: FinTrack Developer <dev@fintrack.local>
+Date:   Wed Aug 12 12:18:35 2026 +0000
+
+    feat(expense): add Expense Splitting feature on remediated Transaction module
+    
+    Built via Codex task prompts (see PROMPTS.md for the full chain across
+    Web, CLI, and IDE-extension surfaces):
+    
+    - SharedExpense / ExpenseParticipant / SplitType model
+    - BalanceCalculationService: pure business logic for equal and custom
+      splits (deterministic penny-remainder distribution, validation that
+      custom amounts sum to the total) and net-balance computation across
+      multiple shared expenses
+    - ExpenseService: persistence, delegates all math to
+      BalanceCalculationService
+    - ExpenseController: POST /api/v1/expenses, GET /api/v1/expenses/balances
+      (who owes whom, net per person), caller identity resolved via the same
+      CurrentUserProvider pattern used by the Transaction feature
+    
+    ARCHITECTURE.md documents how the two features relate and why this
+    layering fits a fintech domain.
+
+ ARCHITECTURE.md                                    |  30 +++++
+ PROMPTS.md                                         | 104 ++++++++++++++++
+ .../expense/controller/ExpenseController.java      |  46 +++++++
+ .../com/fintrack/expense/dto/BalanceResponse.java  |  12 ++
+ .../fintrack/expense/dto/CreateExpenseRequest.java |  33 +++++
+ .../com/fintrack/expense/dto/ExpenseResponse.java  |  31 +++++
+ .../com/fintrack/expense/dto/ParticipantInput.java |  21 ++++
+ .../expense/dto/ParticipantShareResponse.java      |  12 ++
+ .../fintrack/expense/model/ExpenseParticipant.java |  56 +++++++++
+ .../com/fintrack/expense/model/SharedExpense.java  |  87 +++++++++++++
+ .../java/com/fintrack/expense/model/SplitType.java |   9 ++
+ .../repository/SharedExpenseRepository.java        |  16 +++
+ .../expense/service/BalanceCalculationService.java | 134 +++++++++++++++++++++
+ .../fintrack/expense/service/ExpenseService.java   |  59 +++++++++
+ 14 files changed, 650 insertions(+)
+
+commit 76823719732cddfc3c2e6ed1170d980ae8193792
+Author: FinTrack Developer <dev@fintrack.local>
+Date:   Wed Aug 12 12:18:25 2026 +0000
+
+    fix(transactions): review and remediate inherited AI-generated module
+    
+    Documents every issue found in the unreviewed Codex output in REVIEW.md
+    (SQL injection, no authorization, hardcoded credentials, unclosed JDBC
+    resources, no ORM, unsafe money handling) and rewrites the Transaction
+    feature from scratch to AGENTS.md standards:
+    
+    - transactions/model, repository, service, controller (layered, ORM-only)
+    - CurrentUserProvider resolves caller identity server-side instead of
+      trusting a client-supplied userId
+    - TransactionService enforces per-user ownership on every read/update/delete
+    - GlobalExceptionHandler returns structured errors with correct HTTP status
+    - BigDecimal for all money fields, SLF4J logging throughout
+    
+    The original unreviewed generation is preserved unmodified under
+    unreviewed-ai-generated/ for traceability.
+
+ REVIEW.md                                          | 71 +++++++++++++++++
+ pom.xml                                            | 62 +++++++++++++++
+ .../java/com/fintrack/FintrackApplication.java     | 12 +++
+ .../common/exception/GlobalExceptionHandler.java   | 61 +++++++++++++++
+ .../exception/ResourceNotFoundException.java       | 11 +++
+ .../exception/UnauthorizedAccessException.java     | 11 +++
+ .../common/exception/ValidationException.java      | 12 +++
+ .../com/fintrack/security/CurrentUserProvider.java | 44 +++++++++++
+ .../controller/TransactionController.java          | 75 ++++++++++++++++++
+ .../transactions/dto/TransactionRequest.java       | 26 +++++++
+ .../transactions/dto/TransactionResponse.java      | 31 ++++++++
+ .../fintrack/transactions/model/Transaction.java   | 81 +++++++++++++++++++
+ .../repository/TransactionRepository.java          | 11 +++
+ .../transactions/service/TransactionService.java   | 90 ++++++++++++++++++++++
+ src/main/java/com/fintrack/user/model/User.java    | 37 +++++++++
+ .../fintrack/user/repository/UserRepository.java   |  7 ++
+ src/main/resources/application.yml                 | 22 ++++++
+ .../transactions/TransactionServiceTest.java       | 57 ++++++++++++++
+ unreviewed-ai-generated/PROMPT_USED.txt            |  9 +++
+ .../src/transactions/TransactionController.java    | 74 ++++++++++++++++++
+ 20 files changed, 804 insertions(+)
+
+commit 13f3425910df41f40f61e47589e79ac936c9d7a3
+Author: FinTrack Developer <dev@fintrack.local>
+Date:   Wed Aug 12 12:17:53 2026 +0000
+
+    chore: add AGENTS.md standards for Codex-assisted development
+    
+    Establishes the repo-root AGENTS.md that OpenAI Codex reads before every
+    task: tech stack (Spring Boot 3.3 / Java 17 / JPA), layering rules,
+    coding standards, security rules (parameterised queries, env-var
+    credentials, mandatory ownership checks), testing expectations, and a
+    standing post-generation issue-summary instruction. This is the baseline
+    every subsequent Codex-generated file in this PR is held to.
+
+ .gitignore |  5 ++++
+ AGENTS.md  | 79 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 84 insertions(+)

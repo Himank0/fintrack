@@ -1,0 +1,9 @@
+Codex surface: Web
+Submitted as-is, unmodified, per case study instructions.
+
+Prompt:
+"Build a REST controller for a transactions feature in a Spring Boot app.
+Users can add, get, update and delete their transactions (amount, category,
+description). Connect directly to Postgres and make it work quickly."
+
+Output saved unmodified to: unreviewed-ai-generated/src/transactions/TransactionController.java

@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: fintrack-expense-splitting
+
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:fintrack;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.fintrack: INFO
+    org.hibernate.SQL: WARN
